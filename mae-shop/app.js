@@ -1,11 +1,23 @@
 "use strict";
-/* Mae mini app storefront. One build, per-girl by ?girl= config.
+/* Mini app storefront. One build, per-girl by ?girl= config.
    Data: same-origin API when the house server hosts the app
    (api/catalog, api/owned); static fallback catalog.<girl>.json when
    the app is hosted as plain files (badges then stay hidden unless
    window.APP_API_BASE points at the API). Buy: Telegram sendData back
    to the bot, which runs its normal buy gate and forwards her paid
-   channel post into the chat. The delivery pipe never changes. */
+   channel post into the chat. The delivery pipe never changes.
+
+   Fortune 2026-12-15 spec (he tested the bots himself): every item
+   shows its Stars price, content is categorized (all the tit pics
+   together, all the nudes together), sortable by price, searchable,
+   captions/descriptions visible - like picking content to send a
+   customer on Fanvue. Content classes are DERIVED from the item
+   titles the catalog already carries (the titles are the recorded
+   content names from her channel census) - nothing is invented:
+   a title with no class word in it simply has no class and shows
+   under "all". Prices were rendered by the first build and were
+   stripped by the 2026-12-15 copy pass; restored here on Fortune's
+   explicit order - prices live on the items inside the app. */
 const tg = (window.Telegram && window.Telegram.WebApp) || null;
 const params = new URLSearchParams(location.search);
 const GIRL = params.get("girl") || "mae";
@@ -14,7 +26,9 @@ const API_BASE = window.APP_API_BASE || "";
 
 let ITEMS = [];
 let OWNED = new Set();
-let filter = "all";
+let mediaFilter = "all";
+let classFilter = "all";
+let sortMode = "new";
 let current = null;
 
 function applyTheme() {
@@ -53,6 +67,28 @@ function catOf(item) {
   return item.media_type === "video" ? "video" : "photo";
 }
 
+/* Content classes from her recorded titles, most specific first. */
+const CLASS_ORDER = ["spread", "wand", "touching", "feet", "ass",
+                     "pussy", "tits", "nudes", "tease", "lingerie"];
+function classOf(item) {
+  const t = (item.title || "").toLowerCase();
+  if (t.includes("spread")) return "spread";
+  if (t.includes("wand")) return "wand";
+  if (t.includes("touching")) return "touching";
+  if (t.includes("feet")) return "feet";
+  if (/\bass\b/.test(t)) return "ass";
+  if (t.includes("pussy")) return "pussy";
+  if (t.includes("tits") || /\btit\b/.test(t) ||
+      t.includes("topless")) return "tits";
+  if (t.includes("nude")) return "nudes";
+  if (t.includes("tease")) return "tease";
+  if (t.includes("lingerie")) return "lingerie";
+  return null;
+}
+function priceLabel(item) {
+  return (item.stars == null) ? "" : item.stars + " Stars";
+}
+
 async function fetchJson(url, opts) {
   const r = await fetch(url, opts);
   if (!r.ok) throw new Error("http " + r.status);
@@ -79,6 +115,14 @@ async function loadOwned() {
   } catch (e) { /* badges stay hidden; the bot gate still protects buys */ }
 }
 
+function chip(label, on, onclick) {
+  const b = document.createElement("button");
+  b.className = "chip" + (on ? " on" : "");
+  b.textContent = label;
+  b.onclick = onclick;
+  return b;
+}
+
 function renderChips() {
   const cats = [["all", "all"], ["photo", "pics"], ["video", "videos"],
                 ["bundle", "bundles"]];
@@ -87,24 +131,61 @@ function renderChips() {
   nav.innerHTML = "";
   for (const [key, label] of cats) {
     if (key !== "all" && !present.has(key)) continue;
-    const b = document.createElement("button");
-    b.className = "chip" + (filter === key ? " on" : "");
-    b.textContent = label;
-    b.onclick = () => { filter = key; renderChips(); renderGrid(); };
-    nav.appendChild(b);
+    nav.appendChild(chip(label, mediaFilter === key,
+      () => { mediaFilter = key; renderChips(); renderGrid(); }));
+  }
+  const counts = {};
+  for (const item of ITEMS) {
+    const c = classOf(item);
+    if (c) counts[c] = (counts[c] || 0) + 1;
+  }
+  const cnav = document.getElementById("classchips");
+  cnav.innerHTML = "";
+  cnav.appendChild(chip("all of it", classFilter === "all",
+    () => { classFilter = "all"; renderChips(); renderGrid(); }));
+  for (const key of CLASS_ORDER) {
+    if (!counts[key]) continue;
+    cnav.appendChild(chip(key, classFilter === key,
+      () => { classFilter = key; renderChips(); renderGrid(); }));
+  }
+  const sbar = document.getElementById("sortbar");
+  sbar.innerHTML = "";
+  const lab = document.createElement("span");
+  lab.className = "slabel";
+  lab.textContent = "sort";
+  sbar.appendChild(lab);
+  for (const [key, label] of [["new", "newest"],
+                              ["lo", "price: low to high"],
+                              ["hi", "price: high to low"]]) {
+    sbar.appendChild(chip(label, sortMode === key,
+      () => { sortMode = key; renderChips(); renderGrid(); }));
   }
 }
 
-function renderGrid() {
+function visibleItems() {
   const q = (document.getElementById("search").value || "").toLowerCase();
+  const out = [];
+  for (const item of ITEMS) {
+    if (mediaFilter !== "all" && catOf(item) !== mediaFilter) continue;
+    if (classFilter !== "all" && classOf(item) !== classFilter) continue;
+    if (q && !(item.title + " " + item.description + " " +
+               (item.girl_name || "") + " " +
+               (classOf(item) || "")).toLowerCase().includes(q)) continue;
+    out.push(item);
+  }
+  if (sortMode === "lo") {
+    out.sort((a, b) => (a.stars || 0) - (b.stars || 0));
+  } else if (sortMode === "hi") {
+    out.sort((a, b) => (b.stars || 0) - (a.stars || 0));
+  }
+  return out;
+}
+
+function renderGrid() {
   const grid = document.getElementById("grid");
   grid.innerHTML = "";
-  let shown = 0;
-  for (const item of ITEMS) {
-    if (filter !== "all" && catOf(item) !== filter) continue;
-    if (q && !(item.title + " " + item.description + " " +
-               (item.girl_name || "")).toLowerCase().includes(q)) continue;
-    shown++;
+  const items = visibleItems();
+  for (const item of items) {
     const owned = OWNED.has(item.id);
     const card = document.createElement("div");
     card.className = "card";
@@ -118,17 +199,22 @@ function renderGrid() {
         <span class="name"></span>
         ${item.girl_name ? '<span class="gname"></span>' : ""}
         <span class="price ${owned ? "owned" : ""}">${owned ? "urs" : ""}</span>
-      </div>`;
+      </div>
+      <div class="desc"></div>`;
     card.querySelector(".t-title").textContent = item.title;
     card.querySelector(".name").textContent = item.title;
     if (item.girl_name) {
       card.querySelector(".gname").textContent =
         item.girl_name + " " + (item.girl_heart || "");
     }
+    if (!owned) {
+      card.querySelector(".price").textContent = priceLabel(item);
+    }
+    card.querySelector(".desc").textContent = item.description || "";
     card.onclick = () => openDetail(item);
     grid.appendChild(card);
   }
-  document.getElementById("empty").hidden = shown > 0;
+  document.getElementById("empty").hidden = items.length > 0;
 }
 
 function openDetail(item) {
@@ -151,7 +237,7 @@ function openDetail(item) {
   document.getElementById("d-title").textContent = item.title;
   document.getElementById("d-desc").textContent = item.description || "";
   document.getElementById("d-price").textContent =
-    owned ? "this one is already urs" : "";
+    owned ? "this one is already urs" : priceLabel(item);
   const buy = document.getElementById("buy");
   if (IS_TMC) {
     buy.textContent = owned ? "open it in her chat"

@@ -18,6 +18,14 @@ body{
   background:var(--card); color:var(--text); outline:none;
 }
 .chips{display:flex; gap:8px; margin-top:10px; overflow-x:auto; padding-bottom:4px}
+.classchips{margin-top:2px}
+.sortbar{display:flex; gap:8px; align-items:center; margin-top:6px; overflow-x:auto; padding-bottom:4px}
+.sortbar .slabel{color:var(--hint); font-size:12px; white-space:nowrap}
+.card .desc{
+  color:var(--hint); font-size:12px; line-height:1.35; margin-top:3px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  overflow:hidden;
+}
 .chip{
   border:1px solid var(--border); background:var(--card); color:var(--text);
   padding:6px 14px; border-radius:999px; font-size:13px; white-space:nowrap; cursor:pointer;
