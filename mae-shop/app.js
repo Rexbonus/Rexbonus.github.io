@@ -111,13 +111,13 @@ function renderGrid() {
     card.innerHTML = `
       <div class="tile" style="${tileStyle(item)}">
         <span class="kind">${kindLabel(item)}</span>
-        ${owned ? '<span class="owned">owned</span>' : ""}
+        ${owned ? '<span class="owned">urs</span>' : ""}
         <span class="t-title"></span>
       </div>
       <div class="meta">
         <span class="name"></span>
         ${item.girl_name ? '<span class="gname"></span>' : ""}
-        <span class="price ${owned ? "owned" : ""}">${owned ? "owned" : item.stars + " Stars"}</span>
+        <span class="price ${owned ? "owned" : ""}">${owned ? "urs" : ""}</span>
       </div>`;
     card.querySelector(".t-title").textContent = item.title;
     card.querySelector(".name").textContent = item.title;
@@ -137,7 +137,7 @@ function openDetail(item) {
   const tile = document.getElementById("d-tile");
   tile.setAttribute("style", tileStyle(item));
   tile.innerHTML = `<span class="kind">${kindLabel(item)}</span>` +
-    (owned ? '<span class="owned">owned</span>' : "") +
+    (owned ? '<span class="owned">urs</span>' : "") +
     `<span class="t-title"></span>`;
   tile.querySelector(".t-title").textContent = item.title;
   const dg = document.getElementById("d-girl");
@@ -151,23 +151,23 @@ function openDetail(item) {
   document.getElementById("d-title").textContent = item.title;
   document.getElementById("d-desc").textContent = item.description || "";
   document.getElementById("d-price").textContent =
-    owned ? "u already own this one" : item.stars + " Stars";
+    owned ? "this one is already urs" : "";
   const buy = document.getElementById("buy");
   if (IS_TMC) {
     buy.textContent = owned ? "open it in her chat"
-                            : `get it from ${item.girl_name} - ${item.stars} Stars`;
+                            : `see it with ${item.girl_name}`;
     buy.className = "buy" + (owned ? " owned" : "");
     buy.disabled = !item.buyable || !item.bot;
     document.getElementById("buy-note").textContent = item.buyable
-      ? "her own shop opens in her bot chat, same piece, same price"
-      : "checkout for this one is not open here yet";
+      ? "her bot chat opens, and it lands right there for u"
+      : "this one is not in here yet";
   } else {
-    buy.textContent = owned ? "open it in our chat" : `buy - ${item.stars} Stars`;
+    buy.textContent = owned ? "open it in our chat" : "bring it into our chat";
     buy.className = "buy" + (owned ? " owned" : "");
     buy.disabled = !item.buyable;
     document.getElementById("buy-note").textContent = item.buyable
       ? "it lands right here in our chat, locked until u unlock it"
-      : "checkout for this one is not open here yet";
+      : "this one is not in here yet";
   }
   document.getElementById("detail").hidden = false;
   if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
@@ -191,11 +191,11 @@ document.getElementById("buy").onclick = () => {
     const url = "https://t.me/" + current.bot;
     if (tg && tg.openLink) tg.openLink(url);
     else window.open(url, "_blank");
-    note.textContent = "her shop is opening in her bot chat now";
+    note.textContent = "her bot chat is opening now";
     return;
   }
   if (!tg || !tg.initData) {
-    note.textContent = "open this shop from my bot chat to buy";
+    note.textContent = "open this from my bot chat to see it";
     return;
   }
   tg.sendData(JSON.stringify(
@@ -209,20 +209,20 @@ document.getElementById("buy").onclick = () => {
   if (IS_TMC) {
     document.getElementById("title-text").textContent = "The Model Collective";
     document.getElementById("sub").textContent =
-      "every girl and every catalog in one place. tap a piece, and her own shop opens in her bot chat to finish the buy";
+      "every girl in one place, all their naughty pics n videos. tap a piece, and she brings it right into her bot chat for u";
     document.title = "The Model Collective";
   }
   try {
     const data = await loadCatalog();
     ITEMS = data.items || [];
     document.getElementById("heart").textContent = data.heart || "";
-    if (!IS_TMC) document.title = "my catalog";
+    if (!IS_TMC) document.title = "see my naughty pics n videos";
   } catch (e) {
     const n = document.getElementById("note");
     n.hidden = false;
     n.textContent = IS_TMC
-      ? "the catalogs could not load just now - try again in a moment"
-      : "my catalog could not load just now - the Catalog button in the chat still works";
+      ? "could not load just now - try again in a moment"
+      : "could not load just now - the See my pics button in the chat still works";
     return;
   }
   renderChips();
