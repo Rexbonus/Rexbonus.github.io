@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>my catalog</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="head">
+  <div class="title"><span id="title-text">my catalog</span> <span id="heart"></span></div>
+  <div class="sub" id="sub">all my pics n videos in one place. tap a piece to see it up close, every price is shown before u buy</div>
+  <input id="search" type="search" placeholder="search my catalog" autocomplete="off">
+  <nav id="chips" class="chips"></nav>
+</header>
+<main id="grid" class="grid"></main>
+<div id="empty" class="empty" hidden>nothing matches that right now</div>
+<div id="note" class="note" hidden></div>
+
+<section id="detail" class="detail" hidden>
+  <div class="sheet">
+    <button id="close" class="close" aria-label="close">x</button>
+    <div id="d-tile" class="tile big"></div>
+    <p id="d-girl" class="d-girl" hidden></p>
+    <h2 id="d-title"></h2>
+    <p id="d-desc"></p>
+    <div id="d-price" class="price"></div>
+    <button id="buy" class="buy"></button>
+    <div id="buy-note" class="buy-note"></div>
+  </div>
+</section>
+<script src="app.js"></script>
+</body>
+</html>
